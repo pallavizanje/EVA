@@ -1,56 +1,68 @@
+package com.ubs.dq;
+
 import com.zaxxer.hikari.HikariDataSource;
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.*;
 import org.springframework.core.env.Environment;
 
 import javax.sql.DataSource;
 
-@Configuration
-@Profile({"dev", "default"})
-public class DevDataSourceConfig {
+@SpringBootApplication
+public class TestingApplication {
 
-    private static final Logger log =
-            LoggerFactory.getLogger(DevDataSourceConfig.class);
-
-    private final Environment env;
-
-    public DevDataSourceConfig(Environment env) {
-        this.env = env;
+    public static void main(String[] args) {
+        SpringApplication.run(TestingApplication.class, args);
     }
 
-    @Bean(name = "dataSource")
-    public DataSource devTestdataSource() {
+    /**
+     * DEV DataSource Configuration
+     * Runs only when profile = dev or default
+     */
+    @Configuration
+    @Profile({"dev", "default"})
+    static class DevDataSourceConfig {
 
-        log.info("Method: devTestdataSource");
+        private static final Logger log =
+                LoggerFactory.getLogger(DevDataSourceConfig.class);
 
-        // Read environment variable (app_env)
-        String environment =
-                System.getenv("app_env") != null
-                        ? System.getenv("app_env")
-                        : "dev";
+        private final Environment env;
 
-        log.info("System.getenv(app_env) = {}", environment);
+        public DevDataSourceConfig(Environment env) {
+            this.env = env;
+        }
 
-        String url = env.getProperty(environment + ".url");
-        String user = env.getProperty(environment + ".username");
-        String password = env.getProperty(environment + ".password");
+        @Bean(name = "dataSource")
+        public DataSource devTestdataSource() {
 
-        log.info("URL = {}, USER = {}", url, user);
+            log.info("Method: devTestdataSource");
 
-        HikariDataSource dataSource = new HikariDataSource();
+            // Read environment variable (app_env)
+            String environment =
+                    System.getenv("app_env") != null
+                            ? System.getenv("app_env")
+                            : "dev";
 
-        dataSource.setDriverClassName("org.postgresql.Driver");
-        dataSource.setJdbcUrl(url);
-        dataSource.setUsername(user);
+            log.info("System.getenv(app_env) = {}", environment);
 
-        // decrypt if needed
-        // dataSource.setPassword(cryptUtility.decrypt(password));
-        dataSource.setPassword(password);
+            String url = env.getProperty(environment + ".url");
+            String user = env.getProperty(environment + ".username");
+            String password = env.getProperty(environment + ".password");
 
-        log.info("DATASOURCE CREATED");
+            log.info("URL = {}, USER = {}", url, user);
 
-        return dataSource;
+            HikariDataSource dataSource = new HikariDataSource();
+
+            dataSource.setDriverClassName("org.postgresql.Driver");
+            dataSource.setJdbcUrl(url);
+            dataSource.setUsername(user);
+            dataSource.setPassword(password);
+
+            log.info("DATASOURCE CREATED");
+
+            return dataSource;
+        }
     }
 }
