@@ -1,32 +1,27 @@
-package com.ubs.dq;
 
 import com.zaxxer.hikari.HikariDataSource;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import jakarta.sql.DataSource;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.*;
 import org.springframework.core.env.Environment;
 
-import javax.sql.DataSource;
-
 @SpringBootApplication
-public class TestingApplication {
+public class DemoApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(TestingApplication.class, args);
+
+        // Activate DEV profile
+        System.setProperty("spring.profiles.active", "dev");
+
+        SpringApplication.run(DemoApplication.class, args);
     }
 
-    /**
-     * DEV DataSource Configuration
-     * Runs only when profile = dev or default
-     */
+    // 🔥 DEV DATASOURCE CONFIG INSIDE MAIN CLASS
     @Configuration
-    @Profile({"dev", "default"})
+    @Profile("dev")
+    @PropertySource(value = "file:./DQF.dev.properties", ignoreResourceNotFound = false)
     static class DevDataSourceConfig {
-
-        private static final Logger log =
-                LoggerFactory.getLogger(DevDataSourceConfig.class);
 
         private final Environment env;
 
@@ -35,34 +30,18 @@ public class TestingApplication {
         }
 
         @Bean(name = "dataSource")
-        public DataSource devTestdataSource() {
+        public DataSource devDataSource() {
 
-            log.info("Method: devTestdataSource");
+            HikariDataSource ds = new HikariDataSource();
 
-            // Read environment variable (app_env)
-            String environment =
-                    System.getenv("app_env") != null
-                            ? System.getenv("app_env")
-                            : "dev";
+            ds.setDriverClassName(env.getProperty("spring.datasource.driver-class-name"));
+            ds.setJdbcUrl(env.getProperty("spring.datasource.url"));
+            ds.setUsername(env.getProperty("spring.datasource.username"));
+            ds.setPassword(env.getProperty("spring.datasource.password"));
 
-            log.info("System.getenv(app_env) = {}", environment);
+            System.out.println("✅ DEV DataSource loaded from DQF.dev.properties");
 
-            String url = env.getProperty(environment + ".url");
-            String user = env.getProperty(environment + ".username");
-            String password = env.getProperty(environment + ".password");
-
-            log.info("URL = {}, USER = {}", url, user);
-
-            HikariDataSource dataSource = new HikariDataSource();
-
-            dataSource.setDriverClassName("org.postgresql.Driver");
-            dataSource.setJdbcUrl(url);
-            dataSource.setUsername(user);
-            dataSource.setPassword(password);
-
-            log.info("DATASOURCE CREATED");
-
-            return dataSource;
+            return ds;
         }
     }
 }
